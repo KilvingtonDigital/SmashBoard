@@ -25,10 +25,11 @@
     <input id="email" type="email" autocomplete="email" required maxlength="254">
     <label class="field" for="phone">Your US mobile number</label>
     <input id="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(555) 123-4567" required maxlength="24">
-    <label class="consent" for="consent"><input id="consent" type="checkbox" required><span>I agree to receive DinkSync tournament check-in confirmation texts from Kilvington Digital Marketing LLC for the selected event. One message per division in which I participate, after successful check-in. Message and data rates may apply. Reply STOP to opt out or HELP for help. SMS consent is optional and not required to register or participate.</span></label>
+    <label class="consent" for="consent"><input id="consent" type="checkbox" required><span><strong>Transactional messages</strong><br>I agree to receive DinkSync tournament check-in confirmation texts from Kilvington Digital Marketing LLC for the selected event. One message per division in which I participate, after successful check-in. Message and data rates may apply. Reply STOP to opt out or HELP for help. SMS consent is optional and not required to register or participate.</span></label>
     <p class="muted">No marketing texts. Consent will be recorded for matching to an eligible tournament entry when the SMS program is enabled. No message is sent by submitting this form.</p>
-    <p>Read our <a href="/privacy.html">Privacy Policy</a> and <a href="/sms-terms.html">SMS Terms</a>.</p>
-    <button id="submit" type="submit">Save my SMS consent</button>
+    <label class="consent" for="policyAcknowledged"><input id="policyAcknowledged" type="checkbox" required><span>I have read and agree to the DinkSync Terms &amp; Conditions and acknowledge the Privacy Policy.</span></label>
+    <p>Read our <a href="/sms-terms.html">Terms &amp; Conditions (SMS Terms)</a> and <a href="/privacy.html">Privacy Policy</a>.</p>
+    <button id="submit" type="submit">Yes, sign me up for SMS</button>
     <p id="status" role="status" aria-live="polite"></p>
   </form>
   <footer class="muted">To withdraw consent before texts are enabled, or for help, email <a href="mailto:info@kilvingtondigitalmarketing.com">info@kilvingtondigitalmarketing.com</a>. You may leave this form without agreeing. Operated by Kilvington Digital Marketing LLC.</footer>
@@ -55,13 +56,14 @@
       const response = await fetch('https://api.dinksync.app/api/public/sms-consent', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
         body: JSON.stringify({event: eventSelect.value, email: document.getElementById('email').value,
-          phone: document.getElementById('phone').value, consent: document.getElementById('consent').checked, version: 'check-in-v1-2026-12-28'})
+          phone: document.getElementById('phone').value, consent: document.getElementById('consent').checked, policyAcknowledged: document.getElementById('policyAcknowledged').checked, version: 'check-in-v2-2026-12-28'})
       });
       const result = await response.json();
       if (!response.ok || result.recorded !== true) throw new Error(result.error || 'Consent could not be saved.');
       document.getElementById('email').value = '';
       document.getElementById('phone').value = '';
       document.getElementById('consent').checked = false;
+      document.getElementById('policyAcknowledged').checked = false;
       status.textContent = 'Your SMS consent has been recorded. This does not register you for the event, and no message has been sent.';
     } catch (error) {
       status.dataset.error = 'true';

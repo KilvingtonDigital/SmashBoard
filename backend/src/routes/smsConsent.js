@@ -4,12 +4,13 @@ const pool = require('../config/database');
 const router = express.Router();
 
 const EVENT = 'ot-sloan-2027-04-17';
-const VERSION = 'check-in-v1-2026-12-28';
+const VERSION = 'check-in-v2-2026-12-28';
 const CONSENT_TEXT = 'I agree to receive DinkSync tournament check-in confirmation texts from Kilvington Digital Marketing LLC for the selected event. One message per division in which I participate, after successful check-in. Message and data rates may apply. Reply STOP to opt out or HELP for help. SMS consent is optional and not required to register or participate.';
+const POLICY_TEXT = 'I have read and agree to the DinkSync Terms & Conditions and acknowledge the Privacy Policy.';
 const origins = new Set(['https://www.dinksync.app', 'https://dinksync.app']);
 
 function validate(body) {
-  if (!body || body.event !== EVENT || body.consent !== true || body.version !== VERSION) return null;
+  if (!body || body.event !== EVENT || body.consent !== true || body.policyAcknowledged !== true || body.version !== VERSION) return null;
   if (typeof body.phone !== 'string' || typeof body.email !== 'string') return null;
   const raw = body.phone.trim();
   if (!/^\+?[0-9 ()-]{10,20}$/.test(raw)) return null;
@@ -29,7 +30,7 @@ router.use((req, res, next) => {
 });
 router.get('/status', async (_req, res) => {
   try {
-    await pool.query('SELECT 1 FROM sms_consent_receipts LIMIT 0');
+    await pool.query('SELECT policy_acknowledgment_text FROM sms_consent_receipts LIMIT 0');
     res.json({ available: true });
   } catch (_) {
     res.status(503).json({ available: false });
@@ -40,11 +41,11 @@ router.post('/', async (req, res) => {
     return res.status(403).json({ error: 'Please use the DinkSync consent form.' });
   }
   const input = validate(req.body);
-  if (!input) return res.status(400).json({ error: 'Select the event, enter a valid US mobile number and email, and affirm consent.' });
+  if (!input) return res.status(400).json({ error: 'Select the event, enter a valid US mobile number and email, affirm SMS consent, and acknowledge the policies.' });
   try {
     await pool.query(
-      'INSERT INTO sms_consent_receipts (event_key, phone_e164, registration_email, consent_version, consent_text, source) VALUES ($1,$2,$3,$4,$5,$6)',
-      [input.event, input.phone, input.email, VERSION, CONSENT_TEXT, 'public_sms_opt_in']);
+      'INSERT INTO sms_consent_receipts (event_key, phone_e164, registration_email, consent_version, consent_text, source, policy_acknowledgment_text) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+      [input.event, input.phone, input.email, VERSION, CONSENT_TEXT, 'public_sms_opt_in', POLICY_TEXT]);
     res.status(201).json({ recorded: true });
   } catch (_) {
     console.error('SMS consent receipt could not be saved');
@@ -54,3 +55,4 @@ router.post('/', async (req, res) => {
 module.exports = router;
 module.exports.validate = validate;
 module.exports.CONSENT_TEXT = CONSENT_TEXT;
+module.exports.POLICY_TEXT = POLICY_TEXT;

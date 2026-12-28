@@ -86,3 +86,6 @@ CREATE TABLE IF NOT EXISTS sms_consent_receipts (
   revoked_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_sms_consent_event_email ON sms_consent_receipts (event_key, registration_email);
+
+-- Record the separate policy acknowledgment for new v2 opt-ins; older receipts remain unchanged.
+ALTER TABLE sms_consent_receipts ADD COLUMN IF NOT EXISTS policy_acknowledgment_text TEXT;

@@ -16,7 +16,7 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/routes/smsConsent
   throw new Error(name);
  }, console:{error(){}}, Set
 });
-const input={event:'ot-sloan-2027-04-17',phone:'(919) 555-0100',email:'TEST@example.invalid',version:'check-in-v1-2026-12-28',consent:true};
+const input={event:'ot-sloan-2027-04-17',phone:'(919) 555-0100',email:'TEST@example.invalid',version:'check-in-v2-2026-12-28',consent:true,policyAcknowledged:true};
 function response(){return {code:200, status(n){this.code=n;return this;},json(b){this.body=b;return this;}}}
 function request(body,origin='https://www.dinksync.app'){return {body,get:()=>origin,is:()=>true}}
 test('valid opt-in writes a server-defined audit receipt',async()=>{
@@ -24,9 +24,10 @@ test('valid opt-in writes a server-defined audit receipt',async()=>{
  assert.equal(calls.length,1);assert.match(calls[0][0],/INSERT INTO sms_consent_receipts/);
  assert.deepEqual(Array.from(calls[0][1]).slice(0,4),[input.event,'+19195550100','test@example.invalid',input.version]);
  assert.equal(calls[0][1][4],api.exports.CONSENT_TEXT);
+ assert.equal(calls[0][1][6],api.exports.POLICY_TEXT);
 });
-test('unchecked, wrong event, malformed phone, or stale text version never writes',async()=>{
- for(const patch of [{consent:false},{event:'unknown'},{phone:'123'},{version:'old'}]){
+test('unchecked SMS or policy acknowledgment, wrong event, malformed phone, or stale text version never writes',async()=>{
+ for(const patch of [{consent:false},{policyAcknowledged:false},{policyAcknowledged:undefined},{event:'unknown'},{phone:'123'},{version:'old'}]){
   const r=response();await handlers['POST /'](request({...input,...patch}),r); assert.equal(r.code,400);
  }
  assert.equal(calls.length,1);
@@ -41,5 +42,8 @@ test('form copy and saved consent text match exactly, checkbox defaults unchecke
  const html=fs.readFileSync(path.join(__dirname,'../../public/sms-opt-in.html'),'utf8');
  assert.ok(html.includes(api.exports.CONSENT_TEXT));
  const box=html.match(/<input id="consent"[^>]+>/)[0];assert.ok(!/\bchecked\b/.test(box));
+ const policy=html.match(/<input id="policyAcknowledged"[^>]+>/)[0];assert.ok(!/\bchecked\b/.test(policy));
+ assert.ok(html.includes(api.exports.POLICY_TEXT.replace('&','&amp;')));
+ assert.ok(html.includes('Yes, sign me up for SMS'));
  assert.ok(html.includes('/privacy.html')&&html.includes('/sms-terms.html'));
 });
