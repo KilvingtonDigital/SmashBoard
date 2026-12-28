@@ -71,3 +71,18 @@ WHERE id IN (
 -- Ensure unique players per user (case-insensitive name)
 CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_player_per_user 
 ON players (user_id, LOWER(player_name));
+
+
+-- Standalone SMS opt-in receipts. No outbound messaging is enabled by this table.
+CREATE TABLE IF NOT EXISTS sms_consent_receipts (
+  id BIGSERIAL PRIMARY KEY,
+  event_key TEXT NOT NULL,
+  phone_e164 TEXT NOT NULL,
+  registration_email TEXT NOT NULL,
+  consent_version TEXT NOT NULL,
+  consent_text TEXT NOT NULL,
+  source TEXT NOT NULL,
+  recorded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  revoked_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_sms_consent_event_email ON sms_consent_receipts (event_key, registration_email);

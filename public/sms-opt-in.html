@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>DinkSync | SMS opt-in</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#172017;font:1rem/1.55 system-ui,sans-serif}main{max-width:42rem;margin:2rem auto;padding:0 1rem}article{background:#fff;border:1px solid #d7ddd3;border-radius:1rem;padding:clamp(1.25rem,4vw,2.5rem)}header{font-weight:800;color:#235a31;letter-spacing:.03em}h1{font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.15;margin:.5rem 0}p{margin:.75rem 0}label.field{display:block;margin:1.15rem 0 .25rem;font-weight:650}select,input:not([type=checkbox]){width:100%;min-height:48px;border:1px solid #9ca89b;border-radius:.45rem;background:#fff;color:#172017;font:inherit;padding:.6rem .8rem}input:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid #599365;outline-offset:3px}.consent{display:flex;gap:.65rem;align-items:flex-start;background:#f1f7ef;border:1px solid #c2d9bf;border-radius:.65rem;padding:1rem;margin:1.25rem 0}.consent input{width:1.25rem;height:1.25rem;margin:.2rem 0;flex:none;accent-color:#235a31}.muted{color:#465448;font-size:.94rem}button{background:#235a31;color:white;border:0;border-radius:.5rem;min-height:48px;padding:.7rem 1.2rem;font:inherit;font-weight:700;width:100%;cursor:pointer}button:disabled{opacity:.55;cursor:wait}a{color:#235a31;overflow-wrap:anywhere}footer{margin-top:1.3rem;border-top:1px solid #d7ddd3;padding-top:.8rem}#status:not(:empty){padding:.8rem;background:#f1f7ef;border-radius:.45rem}#status[data-error=true]{background:#fff0ec;color:#7c2519}
+  </style>
+</head>
+<body>
+<main><article>
+  <header>DinkSync</header>
+  <h1>Tournament SMS opt-in</h1>
+  <p>Choose to receive a check-in confirmation by text for your tournament. This is an optional consent form, not event registration or payment.</p>
+  <form id="consentForm">
+    <label class="field" for="event">Tournament</label>
+    <select id="event" required>
+      <option value="">Select your event</option>
+      <option value="ot-sloan-2027-04-17">O.T. Sloan Spring Pickleball Tournament — April 17, 2027</option>
+    </select>
+    <p id="eventDetails" class="muted" hidden>Saturday, April 17, 2027 · O.T. Sloan Courts, Sanford, NC. Registration is not opened by this form.</p>
+    <label class="field" for="email">Email used for tournament registration</label>
+    <input id="email" type="email" autocomplete="email" required maxlength="254">
+    <label class="field" for="phone">Your US mobile number</label>
+    <input id="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(555) 123-4567" required maxlength="24">
+    <label class="consent" for="consent"><input id="consent" type="checkbox" required><span>I agree to receive DinkSync tournament check-in confirmation texts from Kilvington Digital Marketing LLC for the selected event. One message per division in which I participate, after successful check-in. Message and data rates may apply. Reply STOP to opt out or HELP for help. SMS consent is optional and not required to register or participate.</span></label>
+    <p class="muted">No marketing texts. Consent will be recorded for matching to an eligible tournament entry when the SMS program is enabled. No message is sent by submitting this form.</p>
+    <p>Read our <a href="/privacy.html">Privacy Policy</a> and <a href="/sms-terms.html">SMS Terms</a>.</p>
+    <button id="submit" type="submit">Save my SMS consent</button>
+    <p id="status" role="status" aria-live="polite"></p>
+  </form>
+  <footer class="muted">To withdraw consent before texts are enabled, or for help, email <a href="mailto:info@kilvingtondigitalmarketing.com">info@kilvingtondigitalmarketing.com</a>. You may leave this form without agreeing. Operated by Kilvington Digital Marketing LLC.</footer>
+</article></main>
+<script>
+  'use strict';
+  const eventSelect = document.getElementById('event');
+  const eventDetails = document.getElementById('eventDetails');
+  const form = document.getElementById('consentForm');
+  const status = document.getElementById('status');
+  const button = document.getElementById('submit');
+  const key = new URLSearchParams(location.search).get('event');
+  if (key === 'ot-sloan-2027-04-17') eventSelect.value = key;
+  function syncEvent() { eventDetails.hidden = !eventSelect.value; }
+  syncEvent();
+  eventSelect.addEventListener('change', syncEvent);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.reportValidity()) return;
+    button.disabled = true;
+    status.dataset.error = 'false';
+    status.textContent = 'Saving your choice…';
+    try {
+      const response = await fetch('https://api.dinksync.app/api/public/sms-consent', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit',
+        body: JSON.stringify({event: eventSelect.value, email: document.getElementById('email').value,
+          phone: document.getElementById('phone').value, consent: document.getElementById('consent').checked, version: 'check-in-v1-2026-12-28'})
+      });
+      const result = await response.json();
+      if (!response.ok || result.recorded !== true) throw new Error(result.error || 'Consent could not be saved.');
+      document.getElementById('email').value = '';
+      document.getElementById('phone').value = '';
+      document.getElementById('consent').checked = false;
+      status.textContent = 'Your SMS consent has been recorded. This does not register you for the event, and no message has been sent.';
+    } catch (error) {
+      status.dataset.error = 'true';
+      status.textContent = 'Unable to save your consent. Please check your details or try again later.';
+    } finally { button.disabled = false; }
+  });
+</script>
+</body>
+</html>
