@@ -4,8 +4,8 @@ const pool = require('../config/database');
 const router = express.Router();
 
 const EVENT = 'ot-sloan-2027-04-17';
-const VERSION = 'check-in-v2-2026-12-28';
-const CONSENT_TEXT = 'I agree to receive DinkSync tournament check-in confirmation texts from Kilvington Digital Marketing LLC for the selected event. One message per division in which I participate, after successful check-in. Message and data rates may apply. Reply STOP to opt out or HELP for help. SMS consent is optional and not required to register or participate.';
+const VERSION = 'tournament-operations-v3-2026-12-28';
+const CONSENT_TEXT = 'I agree to receive transactional tournament SMS notifications from DinkSync, operated by Kilvington Digital Marketing LLC, for the selected event, including check-in confirmations, on-deck alerts, upcoming match reminders, court assignments, and schedule changes or delays. Message frequency varies based on tournament activity and my participation. Message and data rates may apply. Reply STOP to opt out or HELP for help. SMS consent is optional and not required to register or participate.';
 const POLICY_TEXT = 'I have read and agree to the DinkSync Terms & Conditions and acknowledge the Privacy Policy.';
 const origins = new Set(['https://www.dinksync.app', 'https://dinksync.app']);
 
@@ -31,7 +31,7 @@ router.use((req, res, next) => {
 router.get('/status', async (_req, res) => {
   try {
     await pool.query('SELECT policy_acknowledgment_text FROM sms_consent_receipts LIMIT 0');
-    res.json({ available: true });
+    res.json({ available: true, consentVersion: VERSION });
   } catch (_) {
     res.status(503).json({ available: false });
   }
